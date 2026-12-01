@@ -24,6 +24,7 @@ import '../../models/platform_model.dart';
 import '../../models/shortcut_model.dart';
 import '../../utils/image.dart';
 import '../widgets/dialog.dart';
+import '../screen_orientation.dart';
 import '../widgets/custom_scale_widget.dart';
 
 final initText = '1' * 1024;
@@ -93,6 +94,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   bool _showGestureHelp = false;
   String _value = '';
   Orientation? _currentOrientation;
+  var _screenOrientationMode = kScreenOrientationAuto;
   final _uniqueKey = UniqueKey();
   Timer? _iosKeyboardWorkaroundTimer;
 
@@ -122,6 +124,11 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    if (isAndroid) {
+      _screenOrientationMode = normalizeScreenOrientationMode(
+          bind.mainGetLocalOption(key: kOptionAndroidScreenOrientation));
+      unawaited(applyAndroidScreenOrientation(_screenOrientationMode));
+    }
     gFFI.ffiModel.updateEventListener(sessionId, widget.id);
     gFFI.start(
       widget.id,
@@ -186,6 +193,9 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
 
   @override
   Future<void> dispose() async {
+    if (isAndroid) {
+      unawaited(applyAndroidScreenOrientation(kScreenOrientationAuto));
+    }
     HardwareKeyboard.instance.removeHandler(_handleLocalKeyEvent);
     WidgetsBinding.instance.removeObserver(this);
     // Close the session up-front. `gFFI.close()` below only calls `sessionClose`
@@ -628,7 +638,16 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                         icon: Icon(Icons.tv),
                         onPressed: () {
                           setState(() => _showEdit = false);
-                          showOptions(context, widget.id, gFFI.dialogManager);
+                          showOptions(
+                            context,
+                            widget.id,
+                            gFFI.dialogManager,
+                            screenOrientationMode: _screenOrientationMode,
+                            onScreenOrientationChanged: (mode) {
+                              _screenOrientationMode = mode;
+                              unawaited(applyAndroidScreenOrientation(mode));
+                            },
+                          );
                         },
                       )
                   ] +
@@ -1290,7 +1309,9 @@ class CursorPaint extends StatelessWidget {
 }
 
 void showOptions(
-    BuildContext context, String id, OverlayDialogManager dialogManager) async {
+    BuildContext context, String id, OverlayDialogManager dialogManager,
+    {String? screenOrientationMode,
+    ValueChanged<String>? onScreenOrientationChanged}) async {
   var displays = <Widget>[];
   final pi = gFFI.ffiModel.pi;
   final image = gFFI.ffiModel.getConnectionImageText();
@@ -1378,6 +1399,9 @@ void showOptions(
         (imageQualityRadios.isNotEmpty ? imageQualityRadios[0].groupValue : '')
             .obs;
     var codec = (codecRadios.isNotEmpty ? codecRadios[0].groupValue : '').obs;
+    final orientation = normalizeScreenOrientationMode(
+            screenOrientationMode ?? kScreenOrientationAuto)
+        .obs;
     final radios = [
       for (var e in viewStyleRadios)
         Obx(() => getRadio<String>(
@@ -1420,6 +1444,31 @@ void showOptions(
                 : null)),
       if (codecRadios.isNotEmpty) const Divider(color: MyTheme.border),
     ];
+    final orientationRadios = isAndroid && onScreenOrientationChanged != null
+        ? <Widget>[
+            const Divider(color: MyTheme.border),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              title: Text(translate('Screen orientation')),
+            ),
+            for (final (label, value) in [
+              ('Auto', kScreenOrientationAuto),
+              ('Lock landscape', kScreenOrientationLandscape),
+              ('Lock portrait', kScreenOrientationPortrait),
+            ])
+              Obx(() => getRadio<String>(
+                    Text(translate(label)),
+                    value,
+                    orientation.value,
+                    (value) {
+                      if (value == null) return;
+                      orientation.value = value;
+                      onScreenOrientationChanged?.call(value);
+                    },
+                  )),
+          ]
+        : <Widget>[];
     final rxCursorToggleValues = cursorToggles.map((e) => e.value.obs).toList();
     final cursorTogglesList = cursorToggles
         .asMap()
@@ -1504,6 +1553,7 @@ void showOptions(
           mainAxisSize: MainAxisSize.min,
           children: displays +
               radios +
+              orientationRadios +
               popupDialogMenus +
               toggles +
               [privacyModeWidget]),

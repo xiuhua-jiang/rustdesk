@@ -17,6 +17,7 @@ import '../../common/widgets/login.dart';
 import '../../consts.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
+import '../screen_orientation.dart';
 import '../widgets/deploy_dialog.dart';
 import '../../models/shortcut_model.dart';
 import '../widgets/dialog.dart';
@@ -1278,6 +1279,22 @@ class __DisplayPageState extends State<_DisplayPage> {
       body: SettingsList(sections: [
         SettingsSection(
           tiles: [
+            if (isAndroid)
+              _getPopupDialogRadioEntry(
+                title: 'Screen orientation',
+                list: [
+                  _RadioEntry('Auto', kScreenOrientationAuto),
+                  _RadioEntry('Lock landscape', kScreenOrientationLandscape),
+                  _RadioEntry('Lock portrait', kScreenOrientationPortrait),
+                ],
+                getter: () => normalizeScreenOrientationMode(
+                    bind.mainGetLocalOption(
+                        key: kOptionAndroidScreenOrientation)),
+                asyncSetter: (value) async {
+                  await bind.mainSetLocalOption(
+                      key: kOptionAndroidScreenOrientation, value: value);
+                },
+              ),
             _getPopupDialogRadioEntry(
               title: 'Default View Style',
               list: [
