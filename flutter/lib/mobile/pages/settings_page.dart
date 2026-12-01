@@ -15,7 +15,6 @@ import '../../common.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 import '../../consts.dart';
-import '../screen_orientation.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
 import '../widgets/deploy_dialog.dart';
@@ -707,24 +706,6 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
         onToggle: bind.mainIsOptionFixed(key: kOptionDisableFloatingWindow)
             ? null
             : onFloatingWindowChanged));
-
-    if (isAndroid) {
-      enhancementsTiles.add(_getPopupDialogRadioEntry(
-        title: 'Screen orientation',
-        list: [
-          _RadioEntry('Auto', kScreenOrientationAuto),
-          _RadioEntry('Lock landscape', kScreenOrientationLandscape),
-          _RadioEntry('Lock portrait', kScreenOrientationPortrait),
-        ],
-        getter: () => normalizeScreenOrientationMode(
-            bind.mainGetLocalOption(key: kOptionAndroidScreenOrientation)),
-        asyncSetter: (value) async {
-          await bind.mainSetLocalOption(
-              key: kOptionAndroidScreenOrientation, value: value);
-          await applyAndroidScreenOrientation(value);
-        },
-      ));
-    }
 
     enhancementsTiles.add(_getPopupDialogRadioEntry(
       title: 'Keep screen on',
