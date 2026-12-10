@@ -96,4 +96,56 @@ void main() {
       expect(input.events, [('down', button), ('up', button)]);
     });
   }
+
+  for (final isLeft in [true, false]) {
+    testWidgets(
+        'small pointer movement still clicks ${isLeft ? 'left' : 'right'}',
+        (tester) async {
+      final ffi = _FFI();
+      final input = _Input();
+      final cursor = _Cursor(ffi);
+      final button = isLeft ? MouseButtons.left : MouseButtons.right;
+      await tester.pumpWidget(MaterialApp(
+        home: Stack(children: [
+          FloatingLeftRightButton(
+              isLeft: isLeft, inputModel: input, cursorModel: cursor),
+        ]),
+      ));
+      await tester.pump();
+
+      final target = find.byType(FloatingLeftRightButton);
+      final gesture = await tester.startGesture(tester.getCenter(target));
+      await gesture.moveBy(const Offset(5, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 51));
+
+      expect(input.events, [('down', button), ('up', button)]);
+    });
+  }
+
+  testWidgets('movement beyond touch slop drags without clicking',
+      (tester) async {
+    final ffi = _FFI();
+    final input = _Input();
+    final cursor = _Cursor(ffi);
+    await tester.pumpWidget(MaterialApp(
+      home: Stack(children: [
+        FloatingLeftRightButton(
+            isLeft: true, inputModel: input, cursorModel: cursor),
+      ]),
+    ));
+    await tester.pump();
+
+    final target = find.byType(FloatingLeftRightButton);
+    final originalPosition = tester.getTopLeft(target);
+    final gesture = await tester.startGesture(tester.getCenter(target));
+    await gesture.moveBy(const Offset(24, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    expect(tester.getTopLeft(target).dx, greaterThan(originalPosition.dx));
+    expect(input.events, isEmpty);
+  });
 }

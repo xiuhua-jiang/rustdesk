@@ -383,6 +383,8 @@ class _FloatingLeftRightButtonState extends State<FloatingLeftRightButton> {
   Timer? _tapDownTimer;
   final Duration _pressTimeout = const Duration(milliseconds: 200);
   bool _isDragging = false;
+  Offset? _pressPosition;
+  Offset _pendingDragDelta = Offset.zero;
 
   bool get _isLeft => widget.isLeft;
   InputModel get _inputModel => widget.inputModel;
@@ -522,12 +524,23 @@ class _FloatingLeftRightButtonState extends State<FloatingLeftRightButton> {
   }
 
   void _onBodyPointerMoveUpdate(PointerMoveEvent event) {
+    final pressPosition = _pressPosition;
+    if (pressPosition == null) return;
+
+    if (!_isDragging) {
+      _pendingDragDelta += event.delta;
+      if ((event.position - pressPosition).distance <= kTouchSlop) return;
+
+      _isDragging = true;
+      _cursorModel.blockEvents = true;
+      _tapDownTimer?.cancel();
+      _tapDownTimer = null;
+      _onMoveUpdateDelta(_pendingDragDelta);
+      _pendingDragDelta = Offset.zero;
+      return;
+    }
+
     _cursorModel.blockEvents = true;
-    // If move, it's a drag, not a tap.
-    _isDragging = true;
-    // Cancel the timer to prevent it from being recognized as a tap/hold.
-    _tapDownTimer?.cancel();
-    _tapDownTimer = null;
     _onMoveUpdateDelta(event.delta);
   }
 
@@ -578,6 +591,8 @@ class _FloatingLeftRightButtonState extends State<FloatingLeftRightButton> {
         onPointerDown: (event) async {
           final press = Object();
           _activePress = press;
+          _pressPosition = event.position;
+          _pendingDragDelta = Offset.zero;
           _isDragging = false;
           setState(() {
             _isDown = true;
@@ -599,6 +614,8 @@ class _FloatingLeftRightButtonState extends State<FloatingLeftRightButton> {
         onPointerUp: (event) {
           if (!mounted) return;
           _activePress = null;
+          _pressPosition = null;
+          _pendingDragDelta = Offset.zero;
           _cursorModel.blockEvents = false;
           setState(() {
             _isDown = false;
@@ -632,6 +649,8 @@ class _FloatingLeftRightButtonState extends State<FloatingLeftRightButton> {
         onPointerCancel: (event) {
           if (!mounted) return;
           _activePress = null;
+          _pressPosition = null;
+          _pendingDragDelta = Offset.zero;
           _cursorModel.blockEvents = false;
           setState(() {
             _isDown = false;
