@@ -15,6 +15,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.ClipboardManager
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.os.Build
 import android.os.IBinder
@@ -387,6 +388,19 @@ class MainActivity : FlutterActivity() {
                     }
                     result.success(true)
 
+                }
+                "set_session_screen_orientation" -> {
+                    val requestedOrientation = when (call.arguments as? String) {
+                        "auto" -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                        "restore" -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                        else -> null
+                    }
+                    if (requestedOrientation == null) {
+                        result.success(false)
+                    } else {
+                        this.requestedOrientation = requestedOrientation
+                        result.success(true)
+                    }
                 }
                 "try_sync_clipboard" -> {
                     rdClipboardManager?.syncClipboard(true)

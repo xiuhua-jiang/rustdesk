@@ -194,7 +194,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   @override
   Future<void> dispose() async {
     if (isAndroid) {
-      unawaited(applyAndroidScreenOrientation(kScreenOrientationAuto));
+      unawaited(restoreAndroidScreenOrientation());
     }
     HardwareKeyboard.instance.removeHandler(_handleLocalKeyEvent);
     WidgetsBinding.instance.removeObserver(this);
@@ -1399,9 +1399,6 @@ void showOptions(
         (imageQualityRadios.isNotEmpty ? imageQualityRadios[0].groupValue : '')
             .obs;
     var codec = (codecRadios.isNotEmpty ? codecRadios[0].groupValue : '').obs;
-    final orientation = normalizeScreenOrientationMode(
-            screenOrientationMode ?? kScreenOrientationAuto)
-        .obs;
     final radios = [
       for (var e in viewStyleRadios)
         Obx(() => getRadio<String>(
@@ -1444,31 +1441,6 @@ void showOptions(
                 : null)),
       if (codecRadios.isNotEmpty) const Divider(color: MyTheme.border),
     ];
-    final orientationRadios = isAndroid && onScreenOrientationChanged != null
-        ? <Widget>[
-            const Divider(color: MyTheme.border),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              visualDensity: VisualDensity.compact,
-              title: Text(translate('Screen orientation')),
-            ),
-            for (final (label, value) in [
-              ('Auto', kScreenOrientationAuto),
-              ('Lock landscape', kScreenOrientationLandscape),
-              ('Lock portrait', kScreenOrientationPortrait),
-            ])
-              Obx(() => getRadio<String>(
-                    Text(translate(label)),
-                    value,
-                    orientation.value,
-                    (value) {
-                      if (value == null) return;
-                      orientation.value = value;
-                      onScreenOrientationChanged?.call(value);
-                    },
-                  )),
-          ]
-        : <Widget>[];
     final rxCursorToggleValues = cursorToggles.map((e) => e.value.obs).toList();
     final cursorTogglesList = cursorToggles
         .asMap()
@@ -1532,6 +1504,21 @@ void showOptions(
         },
       ));
     }
+    final screenOrientation = getScreenOrientationMenu(
+        gFFI,
+        screenOrientationMode ?? kScreenOrientationAuto,
+        onScreenOrientationChanged);
+    if (screenOrientation != null) {
+      popupDialogMenus.add(ListTile(
+        contentPadding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        title: screenOrientation.child,
+        onTap: () {
+          close();
+          screenOrientation.onPressed?.call();
+        },
+      ));
+    }
     final virtualDisplayMenu = getVirtualDisplayMenu(gFFI, id);
     if (virtualDisplayMenu != null) {
       popupDialogMenus.add(ListTile(
@@ -1553,7 +1540,6 @@ void showOptions(
           mainAxisSize: MainAxisSize.min,
           children: displays +
               radios +
-              orientationRadios +
               popupDialogMenus +
               toggles +
               [privacyModeWidget]),
@@ -1561,6 +1547,45 @@ void showOptions(
   }, clickMaskDismiss: true, backDismiss: true).then((value) {
     _disableAndroidSoftKeyboard();
   });
+}
+
+TTextMenu? getScreenOrientationMenu(
+    FFI ffi, String mode, ValueChanged<String>? onChanged) {
+  if (!isAndroid || onChanged == null) return null;
+
+  return TTextMenu(
+    child: Text(translate('Screen orientation')),
+    onPressed: () {
+      ffi.dialogManager.show((setState, close, context) {
+        final children = [
+          for (final (label, value) in [
+            ('Auto', kScreenOrientationAuto),
+            ('Lock landscape', kScreenOrientationLandscape),
+            ('Lock portrait', kScreenOrientationPortrait),
+          ])
+            getRadio<String>(
+              Text(translate(label)),
+              value,
+              normalizeScreenOrientationMode(mode),
+              (selected) {
+                if (selected == null) return;
+                onChanged(selected);
+                close();
+              },
+            ),
+        ];
+        return CustomAlertDialog(
+          title: Text(translate('Screen orientation')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: children,
+          ),
+        );
+      }, clickMaskDismiss: true, backDismiss: true).then((value) {
+        _disableAndroidSoftKeyboard();
+      });
+    },
+  );
 }
 
 TTextMenu? getVirtualDisplayMenu(FFI ffi, String id) {

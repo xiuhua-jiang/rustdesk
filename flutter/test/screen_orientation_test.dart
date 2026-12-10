@@ -3,9 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_hbb/mobile/screen_orientation.dart';
 
 void main() {
-  test('automatic mode permits every device orientation', () {
-    expect(deviceOrientationsForMode(kScreenOrientationAuto),
-        DeviceOrientation.values);
+  test('automatic mode uses native sensor orientation', () {
+    expect(deviceOrientationsForMode(kScreenOrientationAuto), isNull);
     expect(normalizeScreenOrientationMode(''), kScreenOrientationAuto);
   });
 
