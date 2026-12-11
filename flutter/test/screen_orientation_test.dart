@@ -18,4 +18,11 @@ void main() {
       DeviceOrientation.portraitDown,
     ]);
   });
+
+  test('screen orientation preference keys are peer-specific', () {
+    expect(screenOrientationOptionKey('peer-a'),
+        '$kOptionAndroidScreenOrientation-peer-a');
+    expect(screenOrientationOptionKey('peer-a'),
+        isNot(screenOrientationOptionKey('peer-b')));
+  });
 }

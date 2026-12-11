@@ -6,6 +6,9 @@ const kScreenOrientationAuto = 'auto';
 const kScreenOrientationLandscape = 'landscape';
 const kScreenOrientationPortrait = 'portrait';
 
+String screenOrientationOptionKey(String peerId) =>
+    '$kOptionAndroidScreenOrientation-$peerId';
+
 String normalizeScreenOrientationMode(String value) {
   switch (value) {
     case kScreenOrientationLandscape:

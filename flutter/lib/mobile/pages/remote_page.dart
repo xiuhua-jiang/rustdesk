@@ -125,8 +125,13 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     if (isAndroid) {
+      final peerOrientation = bind.mainGetLocalOption(
+          key: screenOrientationOptionKey(widget.id));
       _screenOrientationMode = normalizeScreenOrientationMode(
-          bind.mainGetLocalOption(key: kOptionAndroidScreenOrientation));
+          peerOrientation.isEmpty
+              ? bind.mainGetLocalOption(
+                  key: kOptionAndroidScreenOrientation)
+              : peerOrientation);
       unawaited(applyAndroidScreenOrientation(_screenOrientationMode));
     }
     gFFI.ffiModel.updateEventListener(sessionId, widget.id);
@@ -646,6 +651,9 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                             screenOrientationMode: _screenOrientationMode,
                             onScreenOrientationChanged: (mode) {
                               _screenOrientationMode = mode;
+                              unawaited(bind.mainSetLocalOption(
+                                  key: screenOrientationOptionKey(widget.id),
+                                  value: mode));
                               unawaited(applyAndroidScreenOrientation(mode));
                             },
                           );
