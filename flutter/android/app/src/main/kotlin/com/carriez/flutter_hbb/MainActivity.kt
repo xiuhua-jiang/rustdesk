@@ -389,6 +389,18 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
 
                 }
+                "get_scroll_factor" -> {
+                    // What Flutter's AndroidTouchProcessor multiplies AXIS_VSCROLL by, in dp,
+                    // which stays the same when the density changes under the running activity.
+                    result.success(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            android.view.ViewConfiguration.get(this).scaledVerticalScrollFactor.toDouble() /
+                                resources.displayMetrics.density
+                        } else {
+                            null
+                        }
+                    )
+                }
                 "set_session_screen_orientation" -> {
                     val requestedOrientation = when (call.arguments as? String) {
                         "auto" -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
