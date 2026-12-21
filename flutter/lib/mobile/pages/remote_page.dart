@@ -1051,7 +1051,7 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
   InputModel get inputModel => gFFI.inputModel;
 
   Widget wrap(String text, void Function() onPressed,
-      {bool? active, IconData? icon}) {
+      {bool? active, IconData? icon, bool needTranslate = true}) {
     return TextButton(
         style: TextButton.styleFrom(
           minimumSize: Size(0, 0),
@@ -1066,7 +1066,7 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
         ),
         child: icon != null
             ? Icon(icon, size: 14, color: Colors.white)
-            : Text(translate(text),
+            : Text(needTranslate ? translate(text) : text,
                 style: TextStyle(color: Colors.white, fontSize: 11)),
         onPressed: onPressed);
   }
@@ -1105,6 +1105,9 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
     final isWin = pi.platform == kPeerPlatformWindows;
     final isLinux = pi.platform == kPeerPlatformLinux;
     final modifiers = <Widget>[
+      wrap('Tab', () {
+        inputModel.inputKey('VK_TAB');
+      }),
       wrap('Ctrl ', () {
         setState(() => inputModel.ctrl = !inputModel.ctrl);
       }, active: inputModel.ctrl),
@@ -1130,6 +1133,9 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
                 },
               ),
           active: _fn),
+      wrap('Enter', () {
+        inputModel.inputKey('VK_ENTER');
+      }),
       wrap(
           '',
           () => setState(
@@ -1163,12 +1169,9 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
       wrap('Esc', () {
         inputModel.inputKey('VK_ESCAPE');
       }),
-      wrap('Tab', () {
-        inputModel.inputKey('VK_TAB');
-      }),
       wrap('Home', () {
         inputModel.inputKey('VK_HOME');
-      }),
+      }, needTranslate: false),
       wrap('End', () {
         inputModel.inputKey('VK_END');
       }),
@@ -1203,9 +1206,6 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
         wrap('Menu', () {
           inputModel.inputKey('Apps');
         }),
-      wrap('Enter', () {
-        inputModel.inputKey('VK_ENTER');
-      }),
       SizedBox(width: 9999),
       wrap('', () {
         inputModel.inputKey('VK_LEFT');

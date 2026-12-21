@@ -1316,10 +1316,14 @@ pub fn handle_mouse_simulation_(evt: &MouseEvent, conn: i32) {
     en.set_ignore_flags(enigo_ignore_flags());
     #[cfg(not(target_os = "macos"))]
     let mut to_release = Vec::new();
-    if evt_type == MOUSE_TYPE_DOWN {
-        fix_modifiers(&evt.modifiers[..], &mut en, 0);
-        #[cfg(target_os = "macos")]
-        en.reset_flag();
+    let apply_modifiers = evt_type == MOUSE_TYPE_DOWN
+        || (cfg!(target_os = "windows") && evt_type == MOUSE_TYPE_UP);
+    if apply_modifiers {
+        if evt_type == MOUSE_TYPE_DOWN {
+            fix_modifiers(&evt.modifiers[..], &mut en, 0);
+            #[cfg(target_os = "macos")]
+            en.reset_flag();
+        }
         for ref ck in evt.modifiers.iter() {
             if let Some(key) = MODIFIER_MAP.get(&ck.value()) {
                 #[cfg(target_os = "macos")]
