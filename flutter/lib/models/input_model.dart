@@ -398,6 +398,8 @@ class InputModel {
   var ctrl = false;
   var alt = false;
   var command = false;
+  var _virtualCtrlHeld = false;
+  var _virtualAltHeld = false;
 
   final ToReleaseRawKeys toReleaseRawKeys = ToReleaseRawKeys();
   final ToReleaseKeys toReleaseKeys = ToReleaseKeys();
@@ -1467,6 +1469,37 @@ class InputModel {
     await sendMouse('up', button);
   }
 
+  /// Toggle a modifier from the mobile shortcut bar and keep it pressed on the peer.
+  void toggleVirtualModifier({required bool ctrlModifier}) {
+    final current = ctrlModifier ? ctrl : alt;
+    final next = !current;
+    final key = ctrlModifier ? 'VK_CONTROL' : 'VK_MENU';
+    final wasVirtualHeld =
+        ctrlModifier ? _virtualCtrlHeld : _virtualAltHeld;
+
+    if (next) {
+      inputKey(key, down: true, press: false);
+      if (ctrlModifier) {
+        _virtualCtrlHeld = true;
+      } else {
+        _virtualAltHeld = true;
+      }
+    } else if (wasVirtualHeld) {
+      inputKey(key, down: false, press: false);
+      if (ctrlModifier) {
+        _virtualCtrlHeld = false;
+      } else {
+        _virtualAltHeld = false;
+      }
+    }
+
+    if (ctrlModifier) {
+      ctrl = next;
+    } else {
+      alt = next;
+    }
+  }
+
   /// Send scroll event with scroll distance [y].
   Future<void> scroll(int y) async {
     if (isViewCamera) return;
@@ -1478,6 +1511,14 @@ class InputModel {
 
   /// Reset key modifiers to false, including [shift], [ctrl], [alt] and [command].
   void resetModifiers() {
+    if (_virtualCtrlHeld) {
+      inputKey('VK_CONTROL', down: false, press: false);
+    }
+    if (_virtualAltHeld) {
+      inputKey('VK_MENU', down: false, press: false);
+    }
+    _virtualCtrlHeld = false;
+    _virtualAltHeld = false;
     shift = ctrl = alt = command = false;
     if (parent.target?.closed == true) _localFlutterShortcuts.clear();
   }

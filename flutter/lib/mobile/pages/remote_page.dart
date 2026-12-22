@@ -1109,10 +1109,10 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
         inputModel.inputKey('VK_TAB');
       }),
       wrap('Ctrl ', () {
-        setState(() => inputModel.ctrl = !inputModel.ctrl);
+        setState(() => inputModel.toggleVirtualModifier(ctrlModifier: true));
       }, active: inputModel.ctrl),
       wrap(' Alt ', () {
-        setState(() => inputModel.alt = !inputModel.alt);
+        setState(() => inputModel.toggleVirtualModifier(ctrlModifier: false));
       }, active: inputModel.alt),
       wrap('Shift', () {
         setState(() => inputModel.shift = !inputModel.shift);
